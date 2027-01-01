@@ -456,6 +456,7 @@ a {
 }
 
 .install-card {
+  min-width: 0;
   border: 1px solid var(--border);
   background: color-mix(in srgb, var(--card) 94%, transparent);
   box-shadow: var(--shadow);
@@ -494,6 +495,7 @@ a {
 }
 
 .install-card pre {
+  white-space: pre-wrap;
   min-height: 245px;
   margin: 0;
   overflow-x: auto;
@@ -516,11 +518,13 @@ a {
   text-transform: none;
 }
 
+.section-heading a,
 .install-card-footer a {
   color: var(--brand);
 }
 
 .documentation-section {
+  overflow-wrap: anywhere;
   max-width: 80rem;
   margin: 0 auto;
   padding: 6rem 2rem 7rem;
@@ -557,10 +561,6 @@ a {
   max-width: 960px;
   margin: 0 auto;
   color: var(--foreground);
-}
-
-.docs-content > h1:first-child {
-  display: none;
 }
 
 .docs-content h1,
@@ -836,7 +836,7 @@ a {
     min-height: 0;
     padding-top: 5rem;
     padding-bottom: 5rem;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3.5rem;
   }
 

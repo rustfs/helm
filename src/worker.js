@@ -1,4 +1,12 @@
 import { marked, Renderer } from "marked";
+import { FAILSAFE_SCHEMA, load } from "js-yaml";
+
+const ORIGIN = "https://charts.rustfs.com";
+const INSTALL_GUIDE = "https://docs.rustfs.com/en/installation/cloud-native/helm-chart/installation";
+const TITLE = "RustFS Helm Chart | Deploy S3 Object Storage on Kubernetes";
+const DESCRIPTION =
+  "Deploy RustFS S3-compatible object storage on Kubernetes with the official Helm chart. Compare standalone and distributed modes and check the default server version.";
+const HEADLINE = "Deploy RustFS on Kubernetes with Helm";
 
 const README_URL =
   "https://raw.githubusercontent.com/rustfs/helm/main/README.md";
@@ -38,21 +46,21 @@ markdownRenderer.html = (token) =>
   escapeHtml(typeof token === "string" ? token : token.text);
 
 const productNavigation = [
-  ["Multiple Protocol Access", "/product/multiple-protocol-access", "Native S3, WebDAV, Swift, FTP(s), and MCP access."],
-  ["Data Management", "/product/data-management", "Buckets, lifecycle, Object Lock, versioning, and S3 Tables."],
-  ["High Availability & Scale", "/product/high-availability-scale", "Distributed topology, Erasure Coding, and self-healing."],
-  ["Security & Compliance", "/product/security-compliance", "Identity, OIDC, mTLS, encryption, KMS, and audit."],
-  ["Operational & Observability", "/product/operational-observability", "Cluster management, OTEL signals, and rc operations."],
+  ["Multi-Protocol Access", "/product/multiple-protocol-access/", "Compare S3 and optional access protocols."],
+  ["Data Management", "/product/data-management/", "Buckets, lifecycle, Object Lock, versioning, and S3 Tables."],
+  ["Data Resilience", "/product/data-resilience/", "Plan for drive failures with erasure coding and healing."],
+  ["Security & Compliance", "/product/security-compliance/", "Identity, OIDC, mTLS, encryption, KMS, and audit."],
+  ["Operations & Observability", "/product/operational-observability/", "Cluster management, OTEL signals, and rc operations."],
 ];
 
 const resourceNavigation = [
-  ["EC Calculator", "/erasure-code-calculator", "Plan durable and storage-efficient Erasure Coding configurations."],
-  ["Documentation", "/docs", "Deploy, configure, and manage RustFS."],
-  ["Blog", "/blog", "Production guidance, technical deep dives, and project updates."],
+  ["EC Calculator", "/erasure-code-calculator/", "Plan durable and storage-efficient Erasure Coding configurations."],
+  ["Documentation", "https://docs.rustfs.com/en", "Deploy, configure, and manage RustFS."],
+  ["Blog", "/blog/", "Production guidance, technical deep dives, and project updates."],
 ];
 
 function absoluteUrl(path) {
-  return `https://rustfs.com${path}`;
+  return new URL(path, "https://rustfs.com").href;
 }
 
 function renderNavigationMenu(label, items) {
@@ -80,18 +88,18 @@ function renderMobileLinks(title, items) {
 
 function renderHeader() {
   const primaryLinks = [
-    ["Integration", "/integration"],
-    ["Download", "/download"],
-    ["Pricing", "/pricing"],
-    ["Contact us", "/contact-us"],
+    ["Integration", "/integration/"],
+    ["Download", "/download/"],
+    ["Pricing", "/pricing/"],
+    ["Contact us", "/contact-us/"],
   ];
 
   return `<header class="site-header">
     <div class="announcement" data-announcement>
-      <a href="${absoluteUrl("/download/server")}">
-        <span class="announcement-badge">New</span>
-        <span>RustFS 1.0 Beta is available for production-oriented testing.</span>
-        <strong>Explore the release <span aria-hidden="true">→</span></strong>
+      <a href="https://operator.rustfs.com/">
+        <span class="announcement-badge">Helm</span>
+        <span>Managing multiple RustFS tenants on Kubernetes?</span>
+        <strong>View the Operator and Tenant charts <span aria-hidden="true">→</span></strong>
       </a>
       <button type="button" data-dismiss-announcement aria-label="Dismiss announcement">×</button>
     </div>
@@ -140,10 +148,10 @@ function renderFooter() {
         <p>High-performance, S3-compatible object storage built in Rust.</p>
       </div>
       <div class="footer-links">
-        <a href="https://rustfs.com/download">Download</a>
-        <a href="https://rustfs.com/docs">Documentation</a>
-        <a href="https://rustfs.com/blog">Blog</a>
-        <a href="https://rustfs.com/contact-us">Contact us</a>
+        <a href="https://rustfs.com/download/server/">Server downloads</a>
+        <a href="https://docs.rustfs.com/en">Documentation</a>
+        <a href="https://rustfs.com/blog/">Blog</a>
+        <a href="https://rustfs.com/contact-us/">Contact us</a>
       </div>
       <p class="copyright">© ${new Date().getUTCFullYear()} RustFS. All rights reserved.</p>
     </div>
@@ -175,17 +183,70 @@ async function fetchReadmeMarkdown(env, requestUrl) {
   throw new Error("Failed to load the Helm chart documentation");
 }
 
-function renderPage(markdownHtml, host) {
+// Helm indexes list versions newest first. Skip previews, as helm install does.
+async function readRelease(env, url) {
+  try {
+    const response = await env.ASSETS.fetch(new URL("/index.yaml", url));
+    if (!response.ok) return null;
+    const { entries } = load(await response.text(), { schema: FAILSAFE_SCHEMA });
+    const release = entries.rustfs.find(
+      ({ version }) => /^\d+\.\d+\.\d+$/.test(version),
+    );
+    if (!release || !/^v?\d+\.\d+\.\d+$/.test(release.appVersion)) return null;
+    return release;
+  } catch {
+    // Keep the documentation available without guessing a version.
+    return null;
+  }
+}
+
+function renderReadme(markdown) {
+  const tokens = marked.lexer(markdown);
+  marked.walkTokens(tokens, (token) => {
+    if (token.type === "heading") {
+      token.depth = Math.min(6, token.depth + 2);
+    }
+    // The release README is copied from helm/ in the server repository.
+    if (token.type === "link" && token.href.startsWith("../docs/")) {
+      token.href = new URL(token.href, "https://github.com/rustfs/rustfs/blob/main/helm/").href;
+    }
+  });
+  return marked.parser(tokens, { renderer: markdownRenderer });
+}
+
+function renderPage(markdownHtml, release) {
   const repositoryUrl = "https://github.com/rustfs/helm";
+
+  const article = {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: HEADLINE,
+    description: DESCRIPTION,
+    url: `${ORIGIN}/`,
+    inLanguage: "en",
+    publisher: { "@type": "Organization", name: "RustFS", url: "https://rustfs.com/" },
+    citation: INSTALL_GUIDE,
+    isBasedOn: repositoryUrl,
+  };
+  const pin = release ? ` --version ${release.version}` : "";
+  const versions = release
+    ? `Chart ${release.version} · RustFS server image ${release.appVersion}`
+    : "Check chart and image versions before installing";
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Install and configure RustFS on Kubernetes with the official Helm chart.">
+  <title>${escapeHtml(TITLE)}</title>
+  <meta name="description" content="${escapeHtml(DESCRIPTION)}">
   <meta name="theme-color" content="#ffffff">
-  <title>RustFS Helm Charts</title>
+  <link rel="canonical" href="${ORIGIN}/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="${escapeHtml(TITLE)}">
+  <meta property="og:description" content="${escapeHtml(DESCRIPTION)}">
+  <meta property="og:url" content="${ORIGIN}/">
+  <script type="application/ld+json">${JSON.stringify(article)}</script>
   <script src="/site.js"></script>
   <link rel="stylesheet" href="/site.css">
 </head>
@@ -198,20 +259,20 @@ function renderPage(markdownHtml, host) {
       <div class="hero-inner">
         <div class="hero-copy">
           <p class="eyebrow"><span>Kubernetes</span> Cloud-native deployment</p>
-          <h1>Deploy RustFS on Kubernetes with Helm</h1>
-          <p class="hero-description">Install standalone or distributed RustFS clusters with a chart designed for a clear path from local evaluation to production object storage.</p>
+          <h1>${HEADLINE}</h1>
+          <p class="hero-description">Run S3-compatible object storage directly on Kubernetes. Choose standalone mode for local testing or use the default distributed mode across multiple pods.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#documentation">View installation guide <span aria-hidden="true">↓</span></a>
-            <a class="button button-secondary" href="${repositoryUrl}" target="_blank" rel="noopener noreferrer">View on GitHub <span aria-hidden="true">↗</span></a>
+            <a class="button button-primary" href="${INSTALL_GUIDE}">Installation guide <span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="#documentation">Chart reference <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <div class="install-card">
-          <div class="install-card-header"><span>Quick install</span><span class="status-dot">Helm 3</span></div>
-          <pre><code>helm repo add rustfs https://${host}
+          <div class="install-card-header"><span>Install the server</span><span class="status-dot">Helm 3</span></div>
+          <pre><code>helm repo add rustfs ${ORIGIN}
 helm repo update
-helm install rustfs rustfs/rustfs \
+helm install rustfs rustfs/rustfs${pin} \\
   --namespace rustfs --create-namespace</code></pre>
-          <div class="install-card-footer"><a href="/index.yaml">Repository index</a><span>•</span><span>Helm 3</span></div>
+          <div class="install-card-footer"><a href="/index.yaml">Repository index</a><span>•</span><span>${versions}</span></div>
         </div>
       </div>
     </section>
@@ -219,7 +280,7 @@ helm install rustfs rustfs/rustfs \
       <div class="section-heading">
         <p class="eyebrow">Deployment guide</p>
         <h2>RustFS chart documentation</h2>
-        <p>Deployment modes, configuration parameters, ingress, TLS, and operational guidance from the repository README.</p>
+        <p>The chart version selects the Helm package. Its <code>appVersion</code> sets the default RustFS server image tag unless you override <code>image.rustfs.tag</code>. Check your storage class and credentials before installation. <a href="${repositoryUrl}">View the chart repository on GitHub</a>.</p>
       </div>
       <article class="docs-content">${markdownHtml}</article>
     </section>
@@ -258,17 +319,17 @@ export default {
     }
 
     try {
-      const markdown = await fetchReadmeMarkdown(env, url);
-      const response = new Response(
-        renderPage(marked.parse(markdown, { renderer: markdownRenderer }), url.host),
-        {
+      const [markdown, release] = await Promise.all([
+        fetchReadmeMarkdown(env, url),
+        readRelease(env, url),
+      ]);
+      const response = new Response(renderPage(renderReadme(markdown), release), {
         headers: {
           ...SECURITY_HEADERS,
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": `public, max-age=${CACHE_TTL}`,
         },
-        },
-      );
+      });
 
       ctx.waitUntil(cache.put(cacheKey, response.clone()));
       return response;

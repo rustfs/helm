@@ -16,7 +16,7 @@ const SECURITY_HEADERS = {
   "Content-Security-Policy": [
     "default-src 'self'",
     "base-uri 'none'",
-    "connect-src 'self'",
+    "connect-src 'self' https://us.i.posthog.com",
     "font-src 'self'",
     "form-action 'none'",
     "frame-ancestors 'none'",
@@ -249,6 +249,9 @@ function renderPage(markdownHtml, release) {
   <script type="application/ld+json">${JSON.stringify(article)}</script>
   <script src="/site.js"></script>
   <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/posthog-consent.css">
+  <script defer src="/posthog.js"></script>
+  <script defer src="/posthog-consent.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#documentation">Skip to documentation</a>

@@ -1,0 +1,24 @@
+#rfs-ph-choice, #rfs-ph-settings {
+  position: fixed;
+  z-index: 2147483600;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 12px;
+  width: auto;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #17212d;
+  box-shadow: 0 4px 20px #0f172a18;
+  border-radius: 8px;
+  font: 14px/1.5 system-ui, sans-serif;
+  text-align: left;
+}
+#rfs-ph-choice[hidden], #rfs-ph-settings[hidden] { display: none !important; }
+#rfs-ph-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; right: 12px; padding: 16px; max-width: 940px; margin-inline: auto; max-height: 70vh; overflow: auto; }
+#rfs-ph-choice p { margin: 0; font: inherit; color: inherit; flex: 1 1 350px; }
+#rfs-ph-choice a { text-decoration: underline; color: #005baf; }
+#rfs-ph-choice button, #rfs-ph-settings { padding: 8px 12px; cursor: pointer; font-weight: 500; }
+#rfs-ph-choice button { border: 1px solid #64748b; border-radius: 5px; background: #fff; color: #17212d; font-size: 14px; line-height: 1.5; }
+#rfs-ph-settings { font-size: 12px; padding: 5px 9px; }
+#rfs-ph-choice button:hover, #rfs-ph-settings:hover { background: #eff6ff; }
+#rfs-ph-choice button:focus-visible, #rfs-ph-settings:focus-visible { outline: 2px solid #005baf; outline-offset: 2px; }

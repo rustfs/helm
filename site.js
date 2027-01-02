@@ -8,6 +8,24 @@ try {
 }
 
 function initializeSite() {
+  const installCode = document.querySelector(".install-card code");
+  installCode?.addEventListener("copy", (event) => {
+    if (!event.isTrusted || event.defaultPrevented) return;
+    const selection = window.getSelection();
+    if (selection?.rangeCount !== 1) return;
+
+    // Check the selection boundaries without reading the clipboard or selected text.
+    const range = selection.getRangeAt(0);
+    const text = installCode.firstChild;
+    const start = text?.data?.indexOf("helm install ") ?? -1;
+    if (start < 0 || !range.isPointInRange(text, start) || !range.isPointInRange(text, text.length)) return;
+
+    window.RustFSAnalytics?.track("install_command_copy", {
+      product: "server",
+      install_method: "helm",
+    });
+  });
+
   const themeToggle = document.querySelector("[data-theme-toggle]");
   const themeIcon = themeToggle?.querySelector("span");
 

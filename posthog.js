@@ -6,6 +6,7 @@
   const hosts = [
     'rustfs.com', 'www.rustfs.com', 'docs.rustfs.com', 'trust.rustfs.com',
     'dl.rustfs.com', 'design.rustfs.com', 'charts.rustfs.com', 'operator.rustfs.com',
+    'chart.rustfs.com', 'helm.rustfs.com', 'www.chart.rustfs.com', 'www.charts.rustfs.com',
   ];
   if (!hosts.includes(window.location?.hostname) || window.location.protocol !== 'https:') return;
 

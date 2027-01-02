@@ -10,7 +10,7 @@ const ctx = { waitUntil() {} };
 globalThis.caches = { default: { match() {}, put() {} } };
 globalThis.fetch = async () => new Response("offline", { status: 503 });
 
-async function render(path, yaml = index) {
+async function requestPage(path, yaml = index) {
   const env = {
     ASSETS: {
       fetch: async ({ pathname }) => new Response(pathname === "/index.yaml" ? yaml : readme),
@@ -18,8 +18,29 @@ async function render(path, yaml = index) {
   };
   const response = await worker.fetch(new Request("https://preview.example" + path), env, ctx);
   assert.equal(response.status, 200);
-  return response.text();
+  return response;
 }
+
+async function render(path, yaml) {
+  return (await requestPage(path, yaml)).text();
+}
+
+test("both HTML routes load the local analytics scripts once in order under CSP", async () => {
+  for (const path of ["/", "/index.html"]) {
+    const response = await requestPage(path);
+    const directives = response.headers.get("Content-Security-Policy").split("; ");
+    assert.ok(directives.includes("script-src 'self'"));
+    assert.ok(directives.includes("style-src 'self'"));
+    assert.ok(directives.includes("connect-src 'self' https://us.i.posthog.com"));
+
+    const html = await response.text();
+    assert.deepEqual(html.match(/<script[^>]+posthog[^>]*>/g), [
+      '<script defer src="/posthog.js">',
+      '<script defer src="/posthog-consent.js">',
+    ]);
+    assert.match(html, /<link rel="stylesheet" href="\/posthog-consent\.css">/);
+  }
+});
 
 test("the landing page and its aliases share one canonical and article", async () => {
   for (const path of ["/", "/index.html?utm_source=test"]) {
